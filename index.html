@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sesli Görüşme</title>
 
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -92,21 +95,51 @@
 
 
   <script>
+
+    // SUPABASE BAĞLANTISI
+
+    const SUPABASE_URL =
+      "https://sumpgylzrtppgyafcard.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_JiUdgN-Nkj_wU77K7Ou7Rg_dJOWwxrJ";
+
+    const supabaseClient =
+      supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+      );
+
+
+    // NICKNAME GİRİŞİ
+
     function girisYap() {
+
       const nickname =
-        document.getElementById("nickname").value.trim();
+        document
+          .getElementById("nickname")
+          .value
+          .trim();
 
       if (nickname === "") {
         alert("Bir nickname gir.");
         return;
       }
 
-      document.getElementById("login").style.display = "none";
-      document.getElementById("home").style.display = "block";
+      document
+        .getElementById("login")
+        .style.display = "none";
 
-      document.getElementById("welcome").innerText =
+      document
+        .getElementById("home")
+        .style.display = "block";
+
+      document
+        .getElementById("welcome")
+        .innerText =
         "Merhaba, " + nickname;
     }
+
   </script>
 
 </body>
