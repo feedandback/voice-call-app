@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sesli Görüşme</title>
 
-  <!-- Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -26,14 +25,14 @@
 
     .card {
       width: 90%;
-      max-width: 380px;
+      max-width: 420px;
       background: #1f2937;
       padding: 30px;
       border-radius: 18px;
       text-align: center;
     }
 
-    h1 {
+    h1, h2 {
       margin-top: 0;
     }
 
@@ -57,12 +56,70 @@
       cursor: pointer;
     }
 
+    button:hover {
+      background: #1d4ed8;
+    }
+
     #home {
       display: none;
     }
 
     .online {
       color: #22c55e;
+      margin-bottom: 20px;
+    }
+
+    .users-title {
+      text-align: left;
+      margin-top: 25px;
+      color: #d1d5db;
+      font-size: 14px;
+    }
+
+    .user {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111827;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      background: #22c55e;
+      border-radius: 50%;
+    }
+
+    .call-button {
+      width: auto;
+      padding: 8px 14px;
+      background: #16a34a;
+      font-size: 14px;
+    }
+
+    .call-button:hover {
+      background: #15803d;
+    }
+
+    #emptyUsers {
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    #connectionStatus {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-top: 15px;
     }
   </style>
 </head>
@@ -70,6 +127,7 @@
 <body>
 
   <div class="card" id="login">
+
     <h1>🎙️ Sesli Görüşme</h1>
 
     <p>Nickname seç</p>
@@ -81,28 +139,43 @@
       maxlength="20"
     >
 
-    <button onclick="girisYap()">Giriş Yap</button>
+    <button id="loginButton" onclick="girisYap()">
+      Giriş Yap
+    </button>
+
+    <div id="connectionStatus"></div>
+
   </div>
 
 
   <div class="card" id="home">
+
     <h2 id="welcome"></h2>
 
-    <p class="online">● Çevrimiçi</p>
+    <p class="online">
+      ● Çevrimiçi
+    </p>
 
-    <p>Henüz başka kullanıcı yok.</p>
+    <div class="users-title">
+      ÇEVRİMİÇİ KULLANICILAR
+    </div>
+
+    <div id="userList"></div>
+
+    <p id="emptyUsers">
+      Henüz başka kullanıcı yok.
+    </p>
+
   </div>
 
 
   <script>
 
-    // SUPABASE BAĞLANTISI
-
     const SUPABASE_URL =
       "https://sumpgylzrtppgyafcard.supabase.co";
 
     const SUPABASE_KEY =
-      "sb_publishable_JiUdgN-Nkj_wU77K7Ou7Rg_dJOWwxrJ";
+      "sb_publishable_JiUdgN-Nkj_wU77K70u7Rg_dJOWmxrJ";
 
     const supabaseClient =
       supabase.createClient(
@@ -111,34 +184,281 @@
       );
 
 
-    // NICKNAME GİRİŞİ
+    let currentNickname = "";
+    let presenceChannel = null;
 
-    function girisYap() {
+    const sessionId =
+      crypto.randomUUID();
+
+
+    async function girisYap() {
+
+      const nicknameInput =
+        document.getElementById("nickname");
+
+      const loginButton =
+        document.getElementById("loginButton");
+
+      const connectionStatus =
+        document.getElementById("connectionStatus");
 
       const nickname =
-        document
-          .getElementById("nickname")
-          .value
-          .trim();
+        nicknameInput.value.trim();
 
       if (nickname === "") {
         alert("Bir nickname gir.");
         return;
       }
 
-      document
-        .getElementById("login")
-        .style.display = "none";
+      currentNickname = nickname;
 
-      document
-        .getElementById("home")
-        .style.display = "block";
+      loginButton.disabled = true;
+      loginButton.innerText = "Bağlanıyor...";
 
-      document
-        .getElementById("welcome")
-        .innerText =
-        "Merhaba, " + nickname;
+      connectionStatus.innerText =
+        "Sunucuya bağlanılıyor...";
+
+
+      presenceChannel =
+        supabaseClient.channel(
+          "online-users",
+          {
+            config: {
+              presence: {
+                key: sessionId
+              }
+            }
+          }
+        );
+
+
+      presenceChannel
+
+        .on(
+          "presence",
+          { event: "sync" },
+          () => {
+            kullanicilariGoster();
+          }
+        )
+
+        .on(
+          "presence",
+          { event: "join" },
+          () => {
+            kullanicilariGoster();
+          }
+        )
+
+        .on(
+          "presence",
+          { event: "leave" },
+          () => {
+            kullanicilariGoster();
+          }
+        )
+
+        .subscribe(
+          async (status, error) => {
+
+            console.log(
+              "Realtime status:",
+              status
+            );
+
+            if (status === "SUBSCRIBED") {
+
+              await presenceChannel.track({
+                nickname: currentNickname,
+                session_id: sessionId,
+                online_at: new Date().toISOString()
+              });
+
+              document
+                .getElementById("login")
+                .style.display = "none";
+
+              document
+                .getElementById("home")
+                .style.display = "block";
+
+              document
+                .getElementById("welcome")
+                .innerText =
+                "Merhaba, " + currentNickname;
+
+              kullanicilariGoster();
+            }
+
+
+            if (status === "CHANNEL_ERROR") {
+
+              console.error(error);
+
+              connectionStatus.innerText =
+                "Bağlantı hatası.";
+
+              loginButton.disabled = false;
+              loginButton.innerText = "Giriş Yap";
+            }
+
+
+            if (status === "TIMED_OUT") {
+
+              connectionStatus.innerText =
+                "Bağlantı zaman aşımına uğradı.";
+
+              loginButton.disabled = false;
+              loginButton.innerText = "Tekrar Dene";
+            }
+
+          }
+        );
     }
+
+
+    function kullanicilariGoster() {
+
+      if (!presenceChannel) {
+        return;
+      }
+
+      const state =
+        presenceChannel.presenceState();
+
+      const userList =
+        document.getElementById("userList");
+
+      const emptyUsers =
+        document.getElementById("emptyUsers");
+
+      userList.innerHTML = "";
+
+      let users = [];
+
+
+      Object
+        .entries(state)
+        .forEach(([presenceKey, presences]) => {
+
+          presences.forEach(presence => {
+
+            users.push({
+              ...presence,
+              presenceKey
+            });
+
+          });
+
+        });
+
+
+      users =
+        users.filter(
+          user =>
+            user.session_id !== sessionId
+        );
+
+
+      if (users.length === 0) {
+
+        emptyUsers.style.display = "block";
+        return;
+      }
+
+
+      emptyUsers.style.display = "none";
+
+
+      users.forEach(user => {
+
+        const row =
+          document.createElement("div");
+
+        row.className = "user";
+
+
+        const info =
+          document.createElement("div");
+
+        info.className = "user-info";
+
+
+        const dot =
+          document.createElement("span");
+
+        dot.className = "dot";
+
+
+        const name =
+          document.createElement("span");
+
+        name.textContent =
+          user.nickname || "Kullanıcı";
+
+
+        const callButton =
+          document.createElement("button");
+
+        callButton.className = "call-button";
+        callButton.textContent = "📞 Ara";
+
+
+        callButton.addEventListener(
+          "click",
+          () => {
+            araKullaniciyi(user);
+          }
+        );
+
+
+        info.appendChild(dot);
+        info.appendChild(name);
+
+        row.appendChild(info);
+        row.appendChild(callButton);
+
+        userList.appendChild(row);
+
+      });
+
+    }
+
+
+    function araKullaniciyi(user) {
+
+      alert(
+        user.nickname +
+        " aranacak."
+      );
+
+    }
+
+
+    document
+      .getElementById("nickname")
+      .addEventListener(
+        "keydown",
+        function(event) {
+
+          if (event.key === "Enter") {
+            girisYap();
+          }
+
+        }
+      );
+
+
+    window.addEventListener(
+      "beforeunload",
+      () => {
+
+        if (presenceChannel) {
+          presenceChannel.untrack();
+        }
+
+      }
+    );
 
   </script>
 
