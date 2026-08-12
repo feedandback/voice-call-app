@@ -4,13 +4,110 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sesli Görüşme</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      width: 90%;
+      max-width: 380px;
+      background: #1f2937;
+      padding: 30px;
+      border-radius: 18px;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 15px 0;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #home {
+      display: none;
+    }
+
+    .online {
+      color: #22c55e;
+    }
+  </style>
 </head>
+
 <body>
 
-  <h1>Sesli Görüşme</h1>
+  <div class="card" id="login">
+    <h1>🎙️ Sesli Görüşme</h1>
 
-  <input type="text" id="nickname" placeholder="Nickname gir">
-  <button>Giriş Yap</button>
+    <p>Nickname seç</p>
+
+    <input
+      type="text"
+      id="nickname"
+      placeholder="Nickname gir"
+      maxlength="20"
+    >
+
+    <button onclick="girisYap()">Giriş Yap</button>
+  </div>
+
+
+  <div class="card" id="home">
+    <h2 id="welcome"></h2>
+
+    <p class="online">● Çevrimiçi</p>
+
+    <p>Henüz başka kullanıcı yok.</p>
+  </div>
+
+
+  <script>
+    function girisYap() {
+      const nickname =
+        document.getElementById("nickname").value.trim();
+
+      if (nickname === "") {
+        alert("Bir nickname gir.");
+        return;
+      }
+
+      document.getElementById("login").style.display = "none";
+      document.getElementById("home").style.display = "block";
+
+      document.getElementById("welcome").innerText =
+        "Merhaba, " + nickname;
+    }
+  </script>
 
 </body>
 </html>
